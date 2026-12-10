@@ -4,6 +4,8 @@ Predicting which home equity loan applicants will default, so a bank can review 
 
 Capstone project for the **Applied AI and Data Science Program, MIT Professional Education** (2026).
 
+**[Explore the interactive walkthrough](https://loan-default-renisha.vercel.app)**: the problem, the data, the models, and a slider to choose the bank's risk cut-off on the real test set.
+
 ## The problem
 
 Bad loans erode the interest income that most retail-bank profit comes from, and manual underwriting is slow. The goal was a model that flags likely defaulters at application time and shows which applicant characteristics drive the risk, while staying explainable enough to support lending decisions.
@@ -71,5 +73,7 @@ Library versions are pinned so the results above reproduce exactly. Newer scikit
 | `notebooks/loan_default_prediction.ipynb` | Full analysis, models and write-up, with outputs |
 | `data/hmeq.csv` | HMEQ home equity loan dataset |
 | `images/` | Figures used in this README |
+| `web/` | Interactive walkthrough (deployed on Vercel) |
+| `scripts/export_web_data.py` | Re-runs the final model and writes `web/data.json` |
 
 Data: the HMEQ dataset, from Baesens, Roesch & Scheule, *Credit Risk Analytics* (Wiley, 2016), used here for educational purposes.

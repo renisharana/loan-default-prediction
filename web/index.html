@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Default Prediction: an interactive walkthrough</title>
+<meta name="description" content="How a gradient boosting model flags 77% of home equity loan defaulters at application time, and how a bank would choose its risk cut-off. MIT capstone by Renisha Rana.">
+<style>
+:root{--ink:#14161C;--ink2:#41454F;--mute:#6A6F7A;--line:#E4E4E7;--paper:#FFFFFF;--soft:#F6F5F3;--risk:#B4123F;--risksoft:#FCE7EC;--safe:#3F5E7A;--safesoft:#E7EDF3;--gold:#A16207}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--risk)}
+:focus-visible{outline:2px solid var(--risk);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+.bar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;font-size:14px;flex-wrap:wrap}
+.bar b{font-size:15px}
+.bar nav{display:flex;gap:18px;flex-wrap:wrap}.bar nav a{color:var(--ink2);text-decoration:none}.bar nav a:hover{color:var(--risk)}
+.hero{padding:96px 0 72px;border-bottom:1px solid var(--line)}
+.hero p.k{margin:0 0 16px;font-size:17px;color:var(--mute)}
+.hero h1{margin:0;font-size:clamp(42px,7vw,88px);line-height:1;letter-spacing:-.045em;max-width:900px}
+.hero h1 em{font-style:normal;color:var(--risk)}
+.hero .lede{margin:28px 0 0;max-width:620px;font-size:clamp(18px,2vw,22px);line-height:1.5;color:var(--ink2)}
+.facts{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:40px;font-size:15px;color:var(--mute)}
+.facts b{display:block;font-size:30px;color:var(--ink);letter-spacing:-.03em}
+section.step{padding:88px 0;border-bottom:1px solid var(--line)}
+.num{font-size:15px;font-weight:600;color:var(--risk);margin:0 0 10px}
+h2{margin:0;font-size:clamp(30px,4vw,48px);letter-spacing:-.035em;line-height:1.06;max-width:780px}
+.body{margin:20px 0 0;max-width:680px;font-size:18px;line-height:1.6;color:var(--ink2)}
+.cols{display:flex;flex-wrap:wrap;gap:16px;margin-top:40px}
+.cols > *{flex:1 1 300px;min-width:0}
+.card{background:var(--soft);border-radius:22px;padding:26px}
+.card h3{margin:0 0 6px;font-size:17px;letter-spacing:-.01em}
+.card p{margin:0;font-size:15px;line-height:1.55;color:var(--ink2)}
+.big{font-size:clamp(44px,6vw,72px);font-weight:700;letter-spacing:-.045em;line-height:1}
+.dots{display:grid;grid-template-columns:repeat(25,1fr);gap:4px;margin-top:18px;max-width:420px}
+.dots i{aspect-ratio:1;border-radius:50%;background:#D6D9DE}
+.dots i.r{background:var(--risk)}
+.hbar{display:grid;grid-template-columns:130px 1fr 64px;align-items:center;gap:12px;margin:10px 0;font-size:15px}
+.hbar .t{height:14px;border-radius:7px;background:#ECECEE;overflow:hidden}
+.hbar .t span{display:block;height:100%;border-radius:7px;background:var(--ink);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.hbar .t span.r{background:var(--risk)}
+.hbar .v{text-align:right;color:var(--ink2)}
+ol.steps{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}
+ol.steps li{background:var(--soft);border-radius:22px;padding:24px;counter-increment:s}
+ol.steps li:before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:14px;font-weight:600;margin-bottom:14px}
+ol.steps b{display:block;font-size:17px;margin-bottom:6px}
+ol.steps span{font-size:15px;line-height:1.5;color:var(--ink2)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:3px;gap:3px;margin-top:32px}
+.seg button{border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink2);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:24px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:13px 12px;border-bottom:1px solid #F0F0F2}
+td.n,th.n{text-align:right}
+tr.pick td{font-weight:650}tr.pick td:first-child:after{content:"Selected";margin-left:10px;font-size:12px;font-weight:600;color:var(--risk);background:var(--risksoft);padding:2px 8px;border-radius:980px}
+.tablewrap{overflow-x:auto}
+.lab{position:relative;background:var(--ink);color:#fff;border-radius:28px;padding:clamp(28px,4vw,48px);margin-top:40px}
+.lab .row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.lab .left{flex:1 1 300px}
+.lab .right{flex:1 1 380px;min-width:0}
+.lab label{display:block;font-size:15px;color:#C9CBD1}
+.lab output{display:block;font-size:44px;font-weight:700;letter-spacing:-.03em;margin:6px 0 10px}
+.lab input[type=range]{width:100%;accent-color:#FF4D73;min-height:30px}
+.lab .scale{display:flex;justify-content:space-between;font-size:13px;color:#9CA0A9}
+.lab .say{margin-top:22px;font-size:17px;line-height:1.55;color:#E6E7EA}
+.lab .say b{color:#fff}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:14px}
+.cm div{border-radius:14px;padding:16px;background:#22252D}
+.cm .h{background:none;padding:6px 10px;color:#9CA0A9;font-size:13px}
+.cm b{display:block;font-size:30px;letter-spacing:-.02em;margin-top:2px}
+.cm .hit{background:#5C0F26}.cm .miss{background:#3A1520;outline:1px dashed #FF4D73}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.kpis div{background:#22252D;border-radius:14px;padding:14px 16px;font-size:13px;color:#9CA0A9}
+.kpis b{display:block;color:#fff;font-size:24px;letter-spacing:-.02em;margin-top:2px}
+svg.chart{display:block;width:100%;height:auto}
+svg.chart text{font-size:12px;fill:var(--mute);font-family:inherit}
+.note{margin:14px 0 0;font-size:13px;line-height:1.5;color:var(--mute)}
+.reco{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:40px}
+.reco div{border-top:3px solid var(--ink);padding-top:18px}
+.reco b{display:block;font-size:19px;letter-spacing:-.015em;margin-bottom:8px}
+.reco span{font-size:16px;line-height:1.55;color:var(--ink2)}
+footer{padding:56px 0 64px;font-size:14px;color:var(--mute);line-height:1.6}
+footer a{color:var(--ink)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.btn{display:inline-block;padding:12px 22px;border-radius:980px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.hbar .t span{transition:none}html{scroll-behavior:auto}}
+@media (max-width:560px){.hbar{grid-template-columns:96px 1fr 52px}.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap"><b>Loan Default Prediction</b><nav aria-label="Sections"><a href="#problem">Problem</a><a href="#data">Data</a><a href="#models">Models</a><a href="#threshold">Cut-off</a><a href="#drivers">Drivers</a></nav></div></div>
+
+<header class="hero"><div class="wrap">
+<p class="k">MIT Applied AI and Data Science Program · Capstone by Renisha Rana</p>
+<h1>Which loan applicants <em>won't pay it back?</em></h1>
+<p class="lede">A walkthrough of a model that flags likely defaulters on home equity loans at application time, and of the decision a bank still has to make once the model exists.</p>
+<div class="facts"><div><b>5,960</b>loans</div><div><b>77%</b>of defaulters caught</div><div><b>92.7%</b>ROC-AUC</div></div>
+</div></header>
+
+<main>
+<section class="step" id="problem"><div class="wrap reveal">
+<p class="num">1 · The problem</p>
+<h2>A missed defaulter costs far more than a second look.</h2>
+<p class="body">Bad loans eat the interest income retail banks live on, and manual underwriting is slow. The goal was a model that flags risky applications before approval, explains what drives the risk, and stays transparent enough to support a lending decision.</p>
+<div class="cols">
+<div class="card"><h3>Miss a defaulter</h3><p>The loan is approved and goes bad. The bank loses principal and interest.</p></div>
+<div class="card"><h3>Flag a good applicant</h3><p>An underwriter takes a second look. It costs time, not the loan.</p></div>
+<div class="card"><h3>So the target is recall</h3><p>Catch as many real defaulters as possible, while tracking precision so the model doesn't flag everyone.</p></div>
+</div>
+</div></section>
+
+<section class="step" id="data"><div class="wrap reveal">
+<p class="num">2 · The data</p>
+<h2>About one loan in five went bad.</h2>
+<p class="body">The HMEQ dataset covers 5,960 home equity loans with 12 applicant features, such as debt-to-income ratio, delinquent credit lines and the age of the oldest credit line. The target, <code>BAD</code>, marks loans that defaulted or became seriously delinquent.</p>
+<div class="cols">
+<div class="card"><div class="big" id="rate"></div><p style="margin-top:8px">of loans defaulted. Each dot is 1% of all loans.</p><div class="dots" id="dots" aria-hidden="true"></div></div>
+<div class="card"><h3>Gaps in the data</h3><p>Share of applicants with a value missing.</p><div id="missing" style="margin-top:14px"></div></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>A missing number told its own story</h3><p id="dtimiss"></p></div>
+</div></section>
+
+<section class="step" id="approach"><div class="wrap reveal">
+<p class="num">3 · The approach</p>
+<h2>Clean carefully, then let models compete.</h2>
+<ol class="steps">
+<li><b>Explore</b><span>Distributions, default rates by segment and correlations.</span></li>
+<li><b>Treat outliers</b><span>Capped continuous variables with the IQR rule instead of dropping rows. Delinquency counts stayed uncapped, since high values carry real risk.</span></li>
+<li><b>Fill gaps</b><span>Median for skewed numbers, most common value for categories.</span></li>
+<li><b>Train and tune</b><span>Logistic regression as a baseline, then trees, random forests and gradient boosting, tuned for recall with stratified cross-validation and class weights for the 80/20 imbalance.</span></li>
+<li><b>Hold out</b><span>Every model judged on the same stratified 30% test set it never saw.</span></li>
+</ol>
+</div></section>
+
+<section class="step" id="models"><div class="wrap reveal">
+<p class="num">4 · The models</p>
+<h2>Gradient boosting caught the most defaulters.</h2>
+<p class="body">Six models on the same 1,788 test loans. Switch the metric to see why the "most accurate" model wasn't the right one.</p>
+<div class="seg" role="group" aria-label="Metric" id="metricSeg"></div>
+<div id="modelBars" style="margin-top:24px"></div>
+<div class="tablewrap"><table id="modelTable"></table></div>
+<p class="note">The untuned random forest ranks applicants best (highest ROC-AUC and accuracy) but misses 40% of defaulters at its default cut-off. Recall decided.</p>
+</div></section>
+
+<section class="step" id="threshold"><div class="wrap reveal">
+<p class="num">5 · The decision the model can't make</p>
+<h2>How strict should the bank be?</h2>
+<p class="body">The model gives every applicant a risk score. Where to draw the line is a business call: a lower cut-off catches more defaulters but sends more good customers to manual review. Move the cut-off and watch the trade-off on the real test set.</p>
+<div class="lab">
+<div class="row">
+<div class="left">
+<label for="cut">Flag applicants with a risk score above</label>
+<output id="cutv">0.50</output>
+<input id="cut" type="range" min="0.05" max="0.95" step="0.01" value="0.5">
+<div class="scale"><span>Stricter: flag more</span><span>Looser: flag fewer</span></div>
+<p class="say" id="say"></p>
+</div>
+<div class="right">
+<div class="cm" id="cm"></div>
+<div class="kpis" id="kpis"></div>
+</div>
+</div>
+</div>
+<div class="card" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:24px;align-items:center"><div style="flex:1 1 260px"><h3>ROC curve</h3><p>Every possible cut-off at once, from flagging no one (bottom left) to flagging everyone (top right). The dot is the one you picked. The further the curve bows toward the top left, the better the model separates defaulters from good applicants.</p></div><div id="roc" style="flex:0 1 380px;min-width:0"></div></div>
+</div></section>
+
+<section class="step" id="drivers"><div class="wrap reveal">
+<p class="num">6 · What drives the risk</p>
+<h2>Debt-to-income ratio dominates.</h2>
+<p class="body">Feature importance from the selected model, and default rates in the raw data that show the same pattern. Loan amount on its own says little about risk.</p>
+<div class="cols">
+<div class="card"><h3>What the model leans on</h3><div id="imp" style="margin-top:14px"></div></div>
+<div class="card"><h3>Default rate by delinquent credit lines</h3><div id="delinq" style="margin-top:14px"></div><h3 style="margin-top:22px">Default rate by debt-to-income ratio</h3><div id="dti" style="margin-top:14px"></div></div>
+</div>
+</div></section>
+
+<section class="step"><div class="wrap reveal">
+<p class="num">7 · How a bank would use it</p>
+<h2>A screening layer, not an autopilot.</h2>
+<div class="reco">
+<div><b>Screen, don't decide</b><span>Send high-risk and borderline applicants to manual underwriting instead of auto-rejecting them.</span></div>
+<div><b>Set the cut-off with the risk team</b><span>Score applicants into bands and choose the line from the cost of losses against rejected good customers.</span></div>
+<div><b>Watch it over time</b><span>Track recall, precision, approval rate and default rate, and review for fairness before deployment.</span></div>
+<div><b>Next: keep the signal in missing data</b><span>Add "debt-to-income missing" as its own feature instead of only filling it with the median.</span></div>
+</div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+<p>Data: the HMEQ dataset from Baesens, Roesch &amp; Scheule, <i>Credit Risk Analytics</i> (Wiley, 2016), used for educational purposes. Test-set results come from re-running the notebook's final model with its pinned library versions.</p>
+<div class="cta"><a class="btn" href="https://github.com/renisharana/loan-default-prediction">Notebook and code on GitHub</a></div>
+</div></footer>
+
+<script>
+const MODELS = [
+  ["Tuned gradient boosting", .773, .636, .698, .866, .927],
+  ["Tuned decision tree", .751, .613, .675, .856, .861],
+  ["Tuned random forest", .748, .624, .680, .860, .915],
+  ["Logistic regression", .642, .449, .528, .771, .803],
+  ["Decision tree", .611, .692, .649, .868, .771],
+  ["Random forest", .599, .856, .705, .900, .962],
+];
+const METRICS = ["Recall", "Precision", "F1", "Accuracy", "ROC-AUC"];
+const NAMES = {DEBTINC: "Debt-to-income", DELINQ: "Delinquent lines", CLAGE: "Oldest credit line", DEROG: "Derogatory reports", CLNO: "Credit lines", NINQ: "Recent inquiries", VALUE: "Property value", LOAN: "Loan amount", MORTDUE: "Mortgage due", YOJ: "Years at job"};
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const $ = id => document.getElementById(id);
+function bars(el, rows, max, cls = "") {
+  el.innerHTML = rows.map(([l, v, txt]) => `<div class="hbar"><span>${l}</span><div class="t"><span class="${cls}" style="width:${v / max * 100}%"></span></div><span class="v">${txt ?? pct(v)}</span></div>`).join("");
+}
+let metric = 0;
+function renderModels() {
+  $("metricSeg").innerHTML = METRICS.map((m, i) => `<button type="button" aria-pressed="${i === metric}" data-i="${i}">${m}</button>`).join("");
+  const rows = MODELS.map(r => [r[0], r[1 + metric]]).sort((a, b) => b[1] - a[1]);
+  $("modelBars").innerHTML = rows.map(([l, v]) => `<div class="hbar" style="grid-template-columns:210px 1fr 64px"><span>${l}</span><div class="t"><span class="${l === "Tuned gradient boosting" ? "r" : ""}" style="width:${v * 100}%"></span></div><span class="v">${pct(v)}</span></div>`).join("");
+  $("metricSeg").querySelectorAll("button").forEach(b => b.onclick = () => { metric = +b.dataset.i; renderModels(); });
+}
+$("modelTable").innerHTML = `<thead><tr><th>Model</th>${METRICS.map(m => `<th class="n">${m}</th>`).join("")}</tr></thead><tbody>${MODELS.map((r, i) => `<tr class="${i ? "" : "pick"}"><td>${r[0]}</td>${r.slice(1).map(v => `<td class="n">${pct(v)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+renderModels();
+
+fetch("data.json").then(r => r.json()).then(D => {
+  const rate = D.defaults / D.n;
+  $("rate").textContent = pct(rate);
+  $("dots").innerHTML = Array.from({length: 100}, (_, i) => `<i class="${i < Math.round(rate * 100) ? "r" : ""}"></i>`).join("");
+  const miss = Object.entries(D.missing).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => [NAMES[k] || k, v]);
+  bars($("missing"), miss, .25);
+  $("dtimiss").innerHTML = `Debt-to-income ratio was blank for ${pct(D.missing.DEBTINC, 0)} of applicants, and those applicants defaulted <b>${pct(D.debtinc_missing_default, 0)}</b> of the time, against ${pct(D.debtinc_present_default, 1)} for everyone else. Filling the gap with the median keeps the rows but hides that signal, which is the first thing I'd change next.`;
+  bars($("imp"), D.importance.slice(0, 6).map(([k, v]) => [NAMES[k] || k, v]), D.importance[0][1], "r");
+  bars($("delinq"), D.by_delinq.map(([l, n, r]) => [l === "0" ? "None" : l, r, pct(r, 0)]), 1, "r");
+  bars($("dti"), D.by_debtinc.map(([l, n, r]) => [l, r, pct(r, 0)]), 1, "r");
+
+  const T = D.test, P = D.test_defaults, N = T.length - P;
+  function roc(cut) {
+    const W = 360, H = 300, L = 56, R = 26, B = 34, x = v => L + v * (W - L - R), y = v => 12 + (1 - v) * (H - 12 - B);
+    let g = `<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" stroke="#D6D9DE" stroke-dasharray="4 4"/>`;
+    for (const v of [0, .5, 1]) g += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text><text x="${x(v)}" y="${H - 14}" text-anchor="middle">${v * 100}%</text>`;
+    g += `<path d="${D.roc.map(([f, t], i) => (i ? "L" : "M") + x(f).toFixed(1) + "," + y(t).toFixed(1)).join("")}" fill="none" stroke="#14161C" stroke-width="2.5"/>`;
+    g += `<circle cx="${x(cut.fpr)}" cy="${y(cut.tpr)}" r="7" fill="#B4123F" stroke="#fff" stroke-width="2"/>`;
+    g += `<text x="${(L + W - R) / 2}" y="${H + 12}" text-anchor="middle">Good applicants flagged</text><text x="12" y="${(H - B) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(H - B) / 2})">Defaulters caught</text>`;
+    return `<svg class="chart" viewBox="0 0 ${W} ${H + 20}" role="img" aria-label="ROC curve with the chosen cut-off marked">${g}</svg>`;
+  }
+  function update() {
+    const c = +$("cut").value; let tp = 0, fp = 0;
+    for (const [p, y] of T) if (p >= c) y ? tp++ : fp++;
+    const fn = P - tp, tn = N - fp, prec = tp + fp ? tp / (tp + fp) : 0, rec = tp / P;
+    $("cutv").textContent = c.toFixed(2);
+    $("cm").innerHTML = `<span class="h"></span><span class="h">Actually defaulted</span><span class="h">Actually repaid</span>
+<span class="h" style="align-self:center">Flagged</span><div class="hit">Caught<b>${tp}</b></div><div>Sent to review<b>${fp}</b></div>
+<span class="h" style="align-self:center">Approved</span><div class="miss">Missed<b>${fn}</b></div><div>Approved<b>${tn}</b></div>`;
+    $("kpis").innerHTML = `<div>Recall<b>${pct(rec)}</b></div><div>Precision<b>${pct(prec)}</b></div><div>Flagged for review<b>${pct((tp + fp) / T.length, 0)}</b></div>`;
+    $("say").innerHTML = `At this cut-off the bank catches <b>${tp} of ${P}</b> defaulters and sends <b>${fp.toLocaleString()}</b> good applicants for a second look. <b>${fn}</b> defaulters still get approved.`;
+    $("roc").innerHTML = roc({fpr: fp / N, tpr: rec});
+  }
+  $("cut").oninput = update; update();
+});
+
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), {threshold: .12}) : null;
+document.querySelectorAll(".reveal").forEach(el => io ? io.observe(el) : el.classList.add("on"));
+</script>
+</body>
+</html>
